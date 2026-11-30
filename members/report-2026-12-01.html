@@ -1,0 +1,3004 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>[VIP 풀버전] 서울/수도권 경매 AI 분석 브리핑 (2026년 12월 01일) | Private 경매 구독</title>
+    <meta name="description" content="2026년 12월 01일 발행. AI가 분석한 경매 물건 19건 중 17건 알짜 픽 선별.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20260901">
+    <link rel="stylesheet" href="../assets/css/report.css?v=20260901">
+</head>
+<body>
+
+    
+    <!-- VIP Lock Modal Overlay -->
+    <div id="members-lock" class="members-lock-overlay" style="display: flex;">
+        <div class="members-lock-card">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 0.8rem; flex-wrap: wrap;">
+                <div class="members-lock-badge" style="margin: 0;">카톡 오픈채팅 전용 VIP 리포트</div>
+                <div class="countdown-timer-wrapper">
+                    <span>핀코드 만료:</span>
+                    <span class="countdown-timer-text timer-text">--:--:--</span>
+                </div>
+            </div>
+            <h2 class="members-lock-title">비공개 알짜 픽 열람 안내</h2>
+            <p class="members-lock-desc">
+                본 페이지는 비공개 인증 전용 풀 버전 리포트입니다.<br>
+                발급받으신 6자리 보안 핀코드를 입력하여 열람하세요.
+            </p>
+
+            
+            <div class="members-lock-highlights">
+                <div class="members-lock-highlights-head">
+                    <span>비공개 알짜 픽 요약 (17건 선별)</span>
+                    <span>사건번호/추천가 비공개</span>
+                </div>
+                
+                <div class="members-lock-highlight-item">
+                    <div>
+                        <span class="highlight-badge">알짜 1위</span>
+                        <span class="highlight-title">서울특별시 관악구 봉천동 (다세대 (빌라))</span>
+                    </div>
+                    <div class="highlight-details">
+                        <span>예상 순수익: <strong>+14,302만원</strong></span>
+                        <span>실투자금: <strong>약 24,874만원</strong></span>
+                    </div>
+                </div>
+                <div class="members-lock-highlight-item">
+                    <div>
+                        <span class="highlight-badge">알짜 2위</span>
+                        <span class="highlight-title">서울특별시 관악구 봉천동 (다세대 (빌라))</span>
+                    </div>
+                    <div class="highlight-details">
+                        <span>예상 순수익: <strong>+11,715만원</strong></span>
+                        <span>실투자금: <strong>약 20,376만원</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <form id="lock-form" class="members-lock-form" onsubmit="handleAuth(event)">
+                <div class="members-lock-input-group">
+                    <input type="text" id="passcode-input" class="members-lock-input" placeholder="6자리 핀코드 입력" maxlength="12" autocomplete="off" onfocus="setTimeout(() => { this.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 250);" required>
+                    <button type="submit" class="members-lock-submit-btn">잠금 해제 &rarr;</button>
+                </div>
+                <div id="lock-error" class="members-lock-error">입장 핀코드가 일치하지 않습니다. 올바른 핀코드를 입력해 주세요.</div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            async function decryptItem(encryptedBase64, pin) {
+                try {
+                    const cleanPin = (pin || '').trim().toUpperCase();
+                    const binary = atob(encryptedBase64);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) {
+                        bytes[i] = binary.charCodeAt(i);
+                    }
+                    const nonce = bytes.slice(0, 12);
+                    const ciphertext = bytes.slice(12);
+
+                    const pinBytes = new TextEncoder().encode(cleanPin);
+                    const keyHash = await crypto.subtle.digest('SHA-256', pinBytes);
+                    const cryptoKey = await crypto.subtle.importKey(
+                        'raw',
+                        keyHash,
+                        { name: 'AES-GCM' },
+                        false,
+                        ['decrypt']
+                    );
+
+                    const decryptedBytes = await crypto.subtle.decrypt(
+                        { name: 'AES-GCM', iv: nonce },
+                        cryptoKey,
+                        ciphertext
+                    );
+                    const jsonStr = new TextDecoder().decode(decryptedBytes);
+                    return JSON.parse(jsonStr);
+                } catch (err) {
+                    return null;
+                }
+            }
+
+            async function tryUnlock(pin) {
+                if (!pin) return false;
+                const cleanPin = pin.trim().toUpperCase();
+                const items = document.querySelectorAll('.vip-encrypted-item');
+                if (items.length === 0) return true;
+
+                // 첫 번째 아이템으로 복호화 사전 검증
+                const firstEnc = items[0].getAttribute('data-encrypted');
+                const firstData = await decryptItem(firstEnc, cleanPin);
+                if (!firstData) {
+                    return false;
+                }
+
+                // 모든 아이템 복호화 및 DOM 안전 주입
+                for (const item of items) {
+                    const enc = item.getAttribute('data-encrypted');
+                    const data = await decryptItem(enc, cleanPin);
+                    if (data) {
+                        const caseEl = item.querySelector('.vip-field-case-number');
+                        if (caseEl) {
+                            caseEl.textContent = data.case_number;
+                            caseEl.classList.remove('vip-locked-placeholder');
+                        }
+                        const addrEl = item.querySelector('.vip-field-address');
+                        if (addrEl) {
+                            addrEl.textContent = data.address;
+                            addrEl.classList.remove('vip-locked-placeholder');
+                        }
+                        const targetEl = item.querySelector('.vip-field-target-price');
+                        if (targetEl) {
+                            targetEl.innerHTML = '<span style="color: var(--indigo-400); font-weight: 700;">' + data.target_bid_price + '</span>';
+                            targetEl.classList.remove('vip-locked-placeholder');
+                        }
+                        const rangeEl = item.querySelector('.vip-field-bid-range');
+                        if (rangeEl) {
+                            rangeEl.textContent = data.bid_range;
+                            rangeEl.classList.remove('vip-locked-placeholder');
+                        }
+                        const notesEl = item.querySelector('.vip-field-notes');
+                        if (notesEl) {
+                            notesEl.textContent = data.special_notes;
+                            notesEl.classList.remove('vip-locked-placeholder');
+                        }
+                    }
+                }
+
+                try {
+                    localStorage.setItem('gh_member_pin', cleanPin);
+                    sessionStorage.setItem('gh_member_pin', cleanPin);
+                } catch(e) {}
+                const lockEl = document.getElementById('members-lock');
+                if (lockEl) lockEl.style.display = 'none';
+
+                // 잠금 해제 후 URL 해시 앵커로 부드럽게 스크롤
+                if (window.location.hash) {
+                    setTimeout(() => {
+                        if (typeof handleHashNavigation === 'function') {
+                            handleHashNavigation(true);
+                        } else {
+                            const el = document.querySelector(window.location.hash);
+                            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 120);
+                }
+                return true;
+            }
+
+            window.handleAuth = async function(e) {
+                if (e) e.preventDefault();
+                const inputEl = document.getElementById('passcode-input');
+                const errEl = document.getElementById('lock-error');
+                const rawPin = (inputEl ? inputEl.value : '').trim().toUpperCase();
+                const cleanPin = rawPin.replace(/[\s\-_]/g, '');
+
+                const success = await tryUnlock(cleanPin);
+                if (success) {
+                    if (errEl) errEl.style.display = 'none';
+                } else {
+                    if (errEl) {
+                        errEl.style.display = 'block';
+                        errEl.textContent = '입장 핀코드가 일치하지 않습니다. 올바른 핀코드를 입력해 주세요.';
+                    }
+                }
+            };
+
+            async function checkInit() {
+                let stored = null;
+                try {
+                    stored = localStorage.getItem('gh_member_pin') || sessionStorage.getItem('gh_member_pin');
+                } catch(e) {}
+                const lockEl = document.getElementById('members-lock');
+                if (stored) {
+                    const ok = await tryUnlock(stored);
+                    if (ok) return;
+                    // 이전 회차 핀코드로 복호화 실패 시 캐시된 스토리지 즉시 클리어
+                    try {
+                        localStorage.removeItem('gh_member_pin');
+                        sessionStorage.removeItem('gh_member_pin');
+                    } catch(e) {}
+                }
+                if (lockEl) lockEl.style.display = 'flex';
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', checkInit);
+            } else {
+                checkInit();
+            }
+        })();
+    </script>
+
+
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="../" class="nav-logo">
+                <div class="nav-logo-icon">G</div>
+                <span class="nav-logo-text">Private 경매 구독</span>
+                <span class="vip-member-tag">VIP 풀버전</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../#verification">적중 검증</a></li>
+                <li><a href="../#reports">리포트</a></li>
+                <li><a href="../calculator.html" style="color: var(--cyan-400); font-weight: 700;">실투자금 계산기</a></li>
+            </ul>
+            <button class="nav-toggle" aria-label="메뉴 열기">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="report-detail-header">
+        <div class="container">
+            <a href="../" class="btn btn-sm btn-secondary" style="margin-bottom: 2rem;">&larr; 메인 홈으로 가기</a>
+            <div class="report-case-number">Report #2026-1201</div>
+            <h1>[VIP 풀버전] 서울/수도권 경매 AI 분석 브리핑 (2026년 12월 01일)</h1>
+            <div class="report-detail-meta">
+                <span>2026년 12월 01일 발행</span>
+                <span>19건 분석</span>
+                <span>17건 알짜 픽 선별</span>
+                <span class="report-badge pass" style="font-size: 0.8rem;">평균 마진율 12.4%</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        
+
+        <div class="summary-grid animate-on-scroll">
+            <div class="summary-card">
+                <div class="summary-card-label">총 분석 건수</div>
+                <div class="summary-card-value accent">19건</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-label">합격 물건 (추천)</div>
+                <div class="summary-card-value positive">17건</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-label">탈락 물건 (마진미달)</div>
+                <div class="summary-card-value negative">2건</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-label">합격 평균 마진율</div>
+                <div class="summary-card-value positive">12.4%</div>
+            </div>
+        </div>
+
+        <!-- 탭 스위처 네비게이션 -->
+        <div class="report-view-tab-container animate-on-scroll">
+            <div class="report-view-tabs">
+                <button type="button" class="report-view-tab-btn active" id="tab-btn-ai-picks" onclick="switchReportMainTab('ai-picks', this)">
+                    <span class="tab-title">AI 정밀 분석 추천 물건</span>
+                    <span class="tab-count-badge">17건</span>
+                </button>
+                <button type="button" class="report-view-tab-btn" id="tab-btn-live-court" onclick="switchReportMainTab('live-court', this)">
+                    <span class="tab-title">실시간 법원 접수 물건</span>
+                    <span class="tab-count-badge">20건</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 탭 1: AI 정밀 분석 추천 물건 -->
+        <div id="tab-pane-ai-picks" class="report-tab-pane active">
+            
+        <div class="report-group-header pass-group animate-on-scroll">
+            <div class="report-group-title">
+                <span class="badge-status badge-pass">합격</span>
+                <h2>AI 정밀 심사 합격 물건 (17건)</h2>
+            </div>
+            <div class="criteria-info-box pass-criteria-box">
+                <strong>[AI 합격 판정 기준]</strong> 현실 예비비(명도·수리·공실이자) 최대치 차감 후에도 <strong>실마진 10.0% 이상</strong> 확실한 실익이 보장된 물건만 엄선
+            </div>
+        </div>
+        
+        <div id="case-2023106499" data-rank="item-1" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="x+jSqxiY8qxfW9nxKdOv2gMyQjMUJ+Z0x60fRyDch871DvT1eNU4eiSRqIf/1Vbp2pVwtM9HxHbuRnxXtbzYt8J9fN/Zl+R+0Lr5v4/tadJOfdTmcIlKQ0fbH2QRsKh3JsHY7i+GgsQdxzIq2xiVsVMhuIKQ03AEhXQHwRF29fRhJCsHY6sQchDHAFMZEYspEAko5pVihg1iJsqZZnIn4RN0Exn9slv8CsIYupCVCTyJLWOCYbzI1nxEuoa12XHY/b5GmYAaDVKxSxMeASrIYgeavUUh9nczhsJ+ihglQFRWJM0svMa8FP8mYyAuYLEWTjJwBGG4FJEp/dN5HuGB7HdOmMd7SEoyIfdUgyB3W2JDfO87waEPv4nF7FgKiJkFIMk/jftXb4ojASVPvNAxu4DyMAqIibC3QPyBCGpbNw==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 1위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">919,638,770 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>735,711,016 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +143,022,222 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 3,218만~5,058만 차감 시: +92,442,090 원 ~ +110,834,866 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 24,874만 ~ 26,713만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 3,218만~5,058만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">117,993,333 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>67.2 ㎡ (20.33 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>112.0 ㎡ (33.88 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>45,240,000 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 3,218만 ~ 5,058만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 919만 ~ 1,379만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 459만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,839만 ~ 2,299만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 919만 ~ 1,379만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023106642" data-rank="item-2" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="yI6dMS70U6/F0HB2bpQJGZNdUNRObTawBJZhJ6TMPnn2LuiqscabA9m5bw9OCfT11E2EyNj6cQP61rV1HTsLOzFea/gRKtgcsQgm/mn0D3t9L+dWgalS5W6P6u2u1Wo0PGFvwaRGKXGbhNcOH7qBwFARN2inb283EBnWeunNAiYYdA8tvq/V89Wo6KQ8OYRZMnuhYErcxrVro3F5As+b3eOMMYi6sQ6BhJC/MtGTtO8/o7jwxAF/dGUzuFFca43Fr9r4nVo9kuQ0Sbo8kT/gjXYJG9nzCDaoeoNzzMkLvvmIRy6QfG99Ksq+sMHbs60ZG5r/gGCJdKttDqN5jz/GusM5U1Hs9/OiLQoXR82uLgCGlS4p7V3a2ozClooWnAcZoH8M8ZKMfJrc2HSwFIp5ck2JVh8O3RDdXv9InjRuP4w=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 2위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">753,342,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>602,673,600 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +117,159,748 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 2,636만~4,143만 차감 시: +75,725,938 원 ~ +90,792,778 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 20,376만 ~ 21,883만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 2,636만~4,143만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">96,656,792 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>53.4 ㎡ (16.15 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>89.0 ㎡ (26.92 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>46,636,454 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 2,636만 ~ 4,143만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 753만 ~ 1,130만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 376만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,506만 ~ 1,883만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 753만 ~ 1,130만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023109238" data-rank="item-3" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="VkybM1NXmg22RC5gIMLUATWPkm0BDSyjB/DcypMutnnMjaLKjSPTSBVJmFN6UqZIvYxxBhDuqct3IWljuCGpDx7/YKI4GcDZdc5j0YPiIUJZCoqBGDExXBh8PYjgX8ZHByKviH3pp9Kgp+3sucePtmk39eE4uD2jWbM5CwlSQ/hlMkJ+WluZatnf4fGj8lp0A01x/1BFhnPdak/tM4U48F3QYyNuHfONNhTmWi0qOYJruhVHJvsDhOOHfsb6dyHQZtInbxT4A82u+rkmx6mExBfFxN1kj0Nc/J2G6dDZPRdo/IPl9xrEwle+Wcm6EvwpKfGZkcGGbZqp2Cp7gFerCbmm8Wvy9lXr7Acs2YprI2hjhl0uY75yqxSymnpiG6cjwJge4U0cx3aGCwwGX7QT5Awe3POM5KqKDBFOmoBuguo/PglFAVM=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 3위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,549,260,830 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>1,239,408,664 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +240,941,046 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 5,422만~8,520만 차감 시: +155,731,701 원 ~ +186,716,917 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 41,904만 ~ 45,002만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 5,422만~8,520만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">198,776,362 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>107.4 ㎡ (32.49 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>179.0 ㎡ (54.15 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>47,686,435 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 5,422만 ~ 8,520만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,549만 ~ 2,323만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 774만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 3,098만 ~ 3,873만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,549만 ~ 2,323만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023109474" data-rank="item-4" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="JsV/GdGcK9gU5hoUJpiNhAfoMcvtaPcdxbuz5O2iJQczY6iHmCqauBrk0zcpt7/VUJVR4c6Y3LnwVcRLEbi+xB0fSc6odh/KpbhBsAr6enriF3dyBMpCDczz8CpPCPFNTUA21VSatxAJGeN4s2iOo6UKHWXJUq4zeFpa/fOO3/aIyj3gyo2w4YMyWmfbov1uW4oMQ964JQ/KQXRMQQw/MoRViOr6hgSD1HgDRLgkOg78xNNH1vvIOy7VxatKWXrACTg+addyryjwCvLemlzSVk7z7/e16+gmsEQm2n6S0eYLYgx9osz3rxpEltNj0V/GC1SNLE6eO1eN/2azFWhffG4Nhx3rYccm1OR/bhQzfiF7IKdYrSjgGK2xtJEu2bmJeC3HDo7QK4xZfduRAh9YgOZvbU54GK2ury/fiWjZQY9TysxQwA==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 4위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,231,665,580 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>985,332,464 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +191,548,632 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 4,310만~6,774만 차감 시: +123,807,026 원 ~ +148,440,337 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 33,314만 ~ 35,777만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 4,310만~6,774만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">158,027,621 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>87.0 ㎡ (26.32 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>145.0 ㎡ (43.86 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>46,800,248 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 4,310만 ~ 6,774만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,231만 ~ 1,847만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 615만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 2,463만 ~ 3,079만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,231만 ~ 1,847만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023109641" data-rank="item-5" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="fvx27YvQJiz7+xKOfL06RwLbevWR3qFZrygTrtoDtRrZ/yZfk6x4FduatIekjTwP7jdKeo5m48bzBa8Tcx8xslTHqngaiNkZ9hGsKmckqD3al6KiLRyPFrxfagVjUXenbDOafahVo/WCWuWYekr/k0t2m6+4H3YlMT50+xm4NWd7CRIUTNmHcP8feCHm25njqWZ2TAav2FSwyN0QV9kU0ICwuXNbGjmLaJez3tAHcaoMZmtcqiV3QF5J1/8/wRswo5d0J5W2j3/X4TM5FFuKKML3qvvVGwWUfcnqQx5gMua87iP8W0+/Xo6yI8VIl1ucQYycphETpfVY5yqVcimdzHQmNSdaGNQ3WoXeAiMQvrfFim6x3Cuh4Y5SlSE00vJHyTgzUj6DWyV1QjWyA7pdcTjXYejtldmt9K80a+4SEWh0" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 5위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">935,072,400 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>748,057,920 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +145,422,461 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 3,272만~5,142만 차감 시: +93,993,479 원 ~ +112,694,927 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 25,291만 ~ 27,161만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 3,272만~5,142만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">119,973,530 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>61.2 ㎡ (18.51 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>102.0 ㎡ (30.86 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>50,508,959 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 3,272만 ~ 5,142만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 935만 ~ 1,402만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 467만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,870만 ~ 2,337만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 935만 ~ 1,402만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023110580" data-rank="item-6" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="2X68jlSvaQbMHHg7WxdNdVgmibfePtHtQCa91NkVCNiPy1VCgZVMJ87CbyIhouidj4Y9A2z02T7g3I3vyuXpCDanWuUYvlcailjHFMdrkycZTp7+JpsRlSuS0N1ocieYReVdSNq+eiOVu9q9kbgxB0G49keaDgeVz3nMBXRj4PU75ShkUTeWoJqzlhM7Dp9RYS7VYhQN0L90AoWlHzLSUC3kxiDtsWMsb07Icc1Ub9RN/TrGAZLwwsQLWWM2jWXvDcO5UzJlfDPNsMsjBAcHD64IhrRYUg27htkjG7aPE23h0fV4mDdTSKNdCAaExOc4d2s+m8Acj4jAFVzeyx2yvdk2G1W/R+dVBv1uRQoXVxOn5/Qax3gPuCsE+oMsOS6FjN14LP6DUku5DvdYYYSFimO3YOfwQOYMBDiBHOGEl1s=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 6위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">796,950,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>637,560,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +123,941,666 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 2,789만~4,383만 차감 시: +80,109,416 원 ~ +96,048,416 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 21,555만 ~ 23,149만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 2,789만~4,383만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">102,251,874 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>59.4 ㎡ (17.97 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>99.0 ㎡ (29.95 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>44,352,615 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 2,789만 ~ 4,383만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 796만 ~ 1,195만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 398만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,593만 ~ 1,992만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 796만 ~ 1,195만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023110719" data-rank="item-7" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="O0/o5w0RWYoRDtficevFddbBABhV8mY+jvk6bqs8elXAYLC3Ojis1BMbUAuNi47g4p4RpV7ymZZUWKqRJrx1f5UV/S/2uyyG4bz61GV1p9YUMCPaWjz9wYzah8F6GggWPkq+U8q3zWiQolOuWcNvKvsijuF+fH9bah8VU8J116i8FYaYA71JFMjW+t3yOqEh4RxqUmix2xr2q/PSwr2qT/uyOuaLPc0Um6LWTtqPwAFbz/Rt9H3Ttso0ziW4bGXNB8uK9miwmpiR3QNUvietRMRFLI12kw4TjcrMY6Z4V6jVgtu7KsSML6OgEF7rpiW5zrQlw6nC7wUWC+z8Lh3D/R84zSgcY6CRVwZVUNze/tTUFjuGOW7o7DFxzZrHSQpfJpFYBLITmpyGGhHPvoZb7vbRehia3Vig2Ii9iZ+45zw=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 7위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">826,952,490 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>661,561,992 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +128,607,653 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 2,894만~4,548만 차감 시: +83,125,267 원 ~ +99,664,316 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 22,367만 ~ 24,021만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 2,894만~4,548만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">106,101,313 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>61.2 ㎡ (18.51 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>102.0 ㎡ (30.86 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>44,668,744 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 2,894만 ~ 4,548만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 826만 ~ 1,240만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 413만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,653만 ~ 2,067만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 826만 ~ 1,240만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023111675" data-rank="item-8" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="Q7ABm4Lh/BuuAQNH7o1epDq72z4M6O3nGOwtFVj2aV7lzaMTcrD7LiyiJrkkrfk6Bxm0Dgm2pRgDktmHKO9Vj0X65iqjPoWsecWoO8kxeDnvL9LITapEV1lQVFWRHN70xtObvLHyEk9hBPq3PAFUtTAqi28jVWAv8SdYhxkDOsUiONCCiAMpAOe8yr6hPJbEP9QZHYT+o7I36ZcOuHIM7p+sL2VVjlm9uuevbTNrCCGl22cGzrCHX1NJugCscVfp+fAs6k/DRo6gZHcIzv+hIZZvwmvo/I5cnz85fdwuYAROk5lVzpavvlRm+1j4h0oNRm5XKswwTviRbGVPrkq94Ka3dMQijbVHsM1vQZGHY5TZ59hCRboDegrmwuSfciK+APbKFVc0o19pXP1Kj3t6OUB4QVWQK9wJEcfFfwh5UBAAIsocyWGi" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 8위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 행운1라길 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,568,134,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>1,254,507,200 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +243,876,201 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 5,488만~8,624만 차감 시: +157,628,831 원 ~ +188,991,511 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 42,414만 ~ 45,551만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 5,488만~8,624만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">201,197,865 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>40.33 ㎡ (12.2 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>67.21 ㎡ (20.33 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>128,537,412 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 5,488만 ~ 8,624만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,568만 ~ 2,352만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 784만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 3,136만 ~ 3,920만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,568만 ~ 2,352만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023116427" data-rank="item-9" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="ER0yr892Gn6S30G1jH1v2Is+/xtpbq2YFmVwSsvqMKrnTsdGBdkPJDvPc5TeIwIvSBQTdmmnIifh9M2yRh22+Sc5UzcpY2asEh37cw0IM4huUjK82LtCdTYuowIsE/OVPyUeUOPZ5hOeqezZ8jXZygUIoQAGB9dwucCo0GvPYMEe+WIPDQTtMXtLUyLZedg/zBItuR6uEuuMrzJ+wpdOumKhADZJYaMsluxrJQ6eajEioHWV37oMGSRIlSNU68IxMbm6ZXFrujF0JZ2X+DdYJbPfXEWZ3rJ/PHg8UIdTo2fFiYNVOsrfLEYZP/keBVuVIwOpdS4xBbs/S3eMQVW5J0Bn1+qYbG0B0Rexwr7cxNuCSWgFm0lYEkChjrjVcOIMdXcWqTN7ShHKfI8efuO/PXJ0p6/ZnqWx1Dz895PBBYQ=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 9위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 봉천동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,111,378,200 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>889,102,560 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +172,841,539 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 3,889만~6,112만 차감 시: +111,715,738 원 ~ +133,943,302 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 30,060만 ~ 32,283만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 3,889만~6,112만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">142,594,269 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>75.6 ㎡ (22.87 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>126.0 ㎡ (38.12 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>48,597,584 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 3,889만 ~ 6,112만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,111만 ~ 1,667만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 555만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 2,222만 ~ 2,778만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,111만 ~ 1,667만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2023116465" data-rank="item-10" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="PhwheGtvyrHkEhy5bIjnPzTMVtiGAivXOKzIrCQVRmdeXCUJ0tYdfNSed2swM0mZfZWTYeKmK/ie0/iY6c11NAk0GBxEbB+qmxVtDFFKuBOIwOadKdlbgAlfY8mPk2jcJmuhD1NMQOWvNJ8TBabSWF1jB/Q0EtnUiMvSsO35SZ8uN9UH87n5+F/x8UQ/og5qfATIr/kYkd9gmlKcNHhfcUP7oLtj5wmo+rWEMEWc2sAZETN2jQZ2slw1k5fVthp3qMG8hiUgyB9IYjg/pA4v8gwmdhNP7rjuI8m/KXeoHMPmyV8dsKS+rQKB0ySmzJUGX3DP+WAEtm+zFtYQLYA3Y9arXPiFZ4VQWuRbPSCgDY6A0nafZLipfkPc8wcdUyU5WCaULrr6EPBQ3b7d3oJDPkjr3oZ17FInuOriRaaHk/0e9/e/aIaQHCL8hA==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 10위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2023타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 종로구 청계천로 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">444,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>355,200,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +69,050,882 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 1,554만~2,442만 차감 시: +44,630,882 원 ~ +53,510,882 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 12,009만 ~ 12,897만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 1,554만~2,442만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">56,966,977 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>27.17 ㎡ (8.22 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>45.28 ㎡ (13.7 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>54,021,661 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 1,554만 ~ 2,442만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 444만 ~ 666만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 222만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 888만 ~ 1,110만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 444만 ~ 666만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-20241997" data-rank="item-11" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="r3ZeJ4g7Qix106jIGjsEj/gwAJXB/ZBEGVhrhJV13UUwP4ssxut/wQSCtNx/JVSo7WBJlrE7aIvQlyzHlkeA4cwzZthK8O28vO51MHQDxv3h7CBGryYVzblmN27akiWCXz01uaqF9rkKeLSbz/adShdlHBzT+dsPXiFz+ScdY5xxBEtRLsfpKUj2wANkzQPk98Sgv+DCPVX2CrU4d1VSCyzhhPi4uoIh+l5Zdi9MMhHfG/aP9+3xL7hOQowwP9+X1nkCV4OaB8Pz5CF4YTPm5QADdPGCifF6I5xyyhs8QIW1+I78CjsphmZi8AFF4C1aFJj+7tiXLVMvPFhT7ZWDR+JEfGQJRZAKsvXjYrIYhc/6QJi5KiYkRG1rp4mUXHE6zA68FLSN+1m+DoywInUOeL3aiHVZcOG7lt9HaVoVn0TJo+V3nccJkQ==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 11위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 중구 을지로45길 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">217,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>173,600,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +33,747,842 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 759만~1,193만 차감 시: +21,812,842 원 ~ +26,152,842 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 5,869만 ~ 6,303만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 759만~1,193만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">27,841,969 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>3.02 ㎡ (0.91 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>5.041 ㎡ (1.52 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>237,534,882 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 759만 ~ 1,193만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 217만 ~ 325만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 108만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 434만 ~ 542만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 217만 ~ 325만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024209920" data-rank="item-12" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="2t5xgYAnyb6z3T1k34jGJfFls9WvL1Pc34Z3xpRiH9+Dq11gBFmADvI4kBoIltLTGsaMbXbPNWYT/Rb3BE+3uRtdnfR7CnM7qdO+9plkTQXe0nHnzXxgL91Mzta+CqkMtTjYZl13cXGTuBAct0mXRL9uWaNNpjnFdWEfK3a0iJPgWyoFkNzZ3DE5g4pksA3GW9PqAdm7ux/F52uneJTvbzNuSpZh/0UgEt8yT/bfCGd+skc5eHpJqWMHx7JP+prpIJihT6qzBN+KCh0nySehzovCFu+cwDtEXDm4hGUIDXcqeyaw0FNX0LIcJ0aG8Z3NKV8wi3ox+Bg1hXoQ90HSWx0LmEPEE9HUYiFHqP7X1SH0EG39yVOa81sxd354i74EaTH0sgx+TR1sBcFwWROspcPF3jVeNYqNQJvJoFhKORg=" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 12위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 종로구 효제동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,067,568,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>854,054,400 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +166,028,177 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 3,736만~5,871만 차감 시: +107,311,937 원 ~ +128,663,297 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 28,875만 ~ 31,010만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 3,736만~5,871만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">136,973,246 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>16.68 ㎡ (5.05 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>27.8 ㎡ (8.41 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>211,579,753 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 3,736만 ~ 5,871만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,067만 ~ 1,601만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 533만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 2,135만 ~ 2,668만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,067만 ~ 1,601만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-20243528" data-rank="item-13" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="VTxPdlOY1IHN3rWwRrmrKa5TvJzG3sQsA8Cny2Gy3+m5LGJcHG3jeKGZS3Fc1sYcoPh0f/fVlGczof0+wmrrWmmOIR5zSKM5OZBCiiaAgGfALnoyEFDG8crvPB/WW4OQMbTTsQQWLHTN3I5RWqLZGPzvPHPG2HwksBfJcjVzeTpb8LqivRR/EpJ+xrsHEaeyQW7mBQ8EN0miQ7TTFU1bpc82Ro8+xgMASh0/4S3UjLb/lzMlb4yyfitenSMX/+XOr8SfdG+Qq9Ob5F8l8/4CR5HlelEpQfetuX24bq6bZzERSi6DnFp2LTRyOD2tB0CXUR6LEGdQTsDgnsKrm1nW1fMykA71kKUN5yNXqYi46Q1yn20loT8ez/N2EsDvyuneqgyotj9yGucX+2l2sic1eQivqqMd/hU5xJI1N8cDo0ZKr3yx7EPjPD+Q" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 13위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 중구 청계천로 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">282,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>225,600,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +43,856,642 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 987만~1,551만 차감 시: +28,346,642 원 ~ +33,986,642 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 7,627만 ~ 8,191만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 987만~1,551만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">36,181,729 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>3.06 ㎡ (0.93 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>5.1 ㎡ (1.54 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>304,650,774 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 987만 ~ 1,551만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 282만 ~ 423만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 141만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 564만 ~ 705만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 282만 ~ 423만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024102999" data-rank="item-14" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="nt7sPNcp1upQuyKWurWPL18/76fig/1/PgcD8b13/4gzC4eumIu/KFaPNxFEllurJBSRwQ7gFqWDLeblqVlmcOCiagbH4WEF/k6DrO+vSmRQlRuxalKVxTbcxZrMYs2SUk0lUBAdZ1fRT4VXM+QSV6RmRe0qwBTc2kLLHIkRz9RxwM7XPC++LJ8Ema5LBHri4YUQjcCxWp/fKTEr2VIFfDtF4TeJqu1hOLqLB7WAB9/Q9ezfMQivwwdkFyKIIBUWihe/wfkGLRtm97CGzJxGsewvXywmVdUNtqQ5UYxrgp6DdI6r78svnU2c59Y+XTzJ4B7ZaJxz5Inf+XMqfTxu/UZa9GKPHQ24B8gpURRFxmkPyp6sCj19cw12UZuwwdL4k8Lp8h/Jz5/I5t5kMw1SDr/Dim/aCJpuyZiQdmhM/gVCbqDvVd3iBU9dEg==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 14위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 남부순환로231길 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">517,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>413,600,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +80,403,842 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 1,809만~2,843만 차감 시: +51,968,842 원 ~ +62,308,842 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 13,983만 ~ 15,017만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 1,809만~2,843만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">66,333,169 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>10.93 ㎡ (3.31 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>18.21 ㎡ (5.51 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>156,366,957 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 1,809만 ~ 2,843만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 517만 ~ 775만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 258만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 1,034만 ~ 1,292만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 517만 ~ 775만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024105561" data-rank="item-15" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="oAMKUKg13nk067qK1XgiQE5XmX7fwJ49/mDH355bcMkBCe57fB8NzDFxnyQnJasDflrGMNzgA2KJvlnJX5SpoHaPcn298LP9Z9HNMYlAsPCu1gEuGTDfQoMakeq6wOn6EIR+3D9pIY+wldM8V+zVF1alBHWvrOEMrNl1lkA/MErqmeUoW82KcTP0E/oYMEWYIr3eyij9jQgjWkEvb6fqLZPpZql3Bdj9D4EDTsBpsx1iCi9mw50UtmBS+jAehJdTkIvZ6jAx564WDbDM1OGAbwRxVKkueP0nf8C9KPUA7s1pmUdrHs8viqrHogYfBrFLWTwZx6afjpncqHsLDJa2feMiosJHiYAnlSEokNcXV5NhExBhBSb1btcVfzybXV58skfg4kaxzJ7Vg0jsCNMisLkd4kijxtc4P7jbPCCEdyuZE5BDKXu2muxy+R1TFg==" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 15위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 남현7길 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">391,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>312,800,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +60,808,322 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 1,368만~2,150만 차감 시: +39,303,322 원 ~ +47,123,322 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 10,575만 ~ 11,357만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 1,368만~2,150만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">50,166,865 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>62.24 ㎡ (18.83 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>103.73 ㎡ (31.38 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>20,767,383 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 1,368만 ~ 2,150만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 391만 ~ 586만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 195만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 782만 ~ 977만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 391만 ~ 586만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024106694" data-rank="item-16" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="uJk4M41halCCAgFFY6/l0I97szVAD/Z9vifEzqoCGy8eJkuIi6VXicp1oId+R4D31Ur2OVI99+LY3MihweshlCT3gbXYhD32aGvxV9W5I5lamzb08YJmgOgzecaaQZfbD4k5TjUHK2F7ryjvKimz17FM21OWzc3KXV4ZT00/vFLxutxGAGwTI6j5U8Q1wljoyyM+mGnKlT4As7kcAeeor+PWqAhxP86bPmr0jecSpGIDc6QI8kZjjxQOIZlxQAaYjMg52M7lqE5wTit7KKmv0/RUgan28ZxnJ3pX7pUeZgRyYV2tlo9RvCxyDdneRSKovg1CFW7ofbZitHQgHk+kuwKukwV/6eF4aMuR24vlGagMfOb3ZCprdVTRERvF67a44xyIJax3Ad8J8vOYlpllPrzvtn7Do7LYMeNXy7KEaecWYC7kx2BF4/lhXlYe" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 16위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 조원로14길 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">214,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>171,200,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +33,281,282 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 749만~1,177만 차감 시: +21,511,282 원 ~ +25,791,282 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 5,788만 ~ 6,216만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 749만~1,177만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">27,457,057 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>12.09 ㎡ (3.66 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>20.15 ㎡ (6.1 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>58,514,308 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 749만 ~ 1,177만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 214만 ~ 321만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 107만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 428만 ~ 535만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 214만 ~ 321만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024108737" data-rank="item-17" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="9UY+EOnzbhUMs5PxHxeCE0/vEVqruvBdw6C5K9E6LfdvlKNcYaC3SdKDpwWrw2jhYQrUeu5g7X60KoyBoO93oRGwxs+1JqJyooMGQ7JnGCE0sh/pa9Ro7InXVXDg83q2GYqBz0BH7vPRBgLy7HSPEpDDonBfcqnROWnhNJ7YdMDWmtvgy5WWg2sdEHRAbN2+JcuP0ek7ia9LnzTNJhBpG2cR+G/ycI1HhOr5RvpDqiWxKYcfne6+k0HOVVuBqgoNWZ4u8iwKZ/K1qOey3rZ9Gl7DwYA7Hrv7JYEzcfWjtzkWeKvypUHBrzZZTMcy3klarVmHgW1h7NoMGhXFBuTKzxTUeKxdO0tn/+aqgTzGO8CRxBsIABqgfvRd24QaVdjiOWcd+cWukfheRz7gbFdqYqPUrX57di5FRi3+Q1q2rIxXnvEHWt3o" >
+            <div class="detail-section-title">
+                <span class="badge-status badge-pass">합격</span> <span class="pass-criteria-tag">기준 충족: 실마진 12.4% (기준 10% 대비 +2.4%p 초과)</span>&nbsp;&middot;&nbsp;추천 17위.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 관악구 신림동 *** (빌라/다세대)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>다세대 (빌라)</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">1,884,627,560 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>1,507,702,048 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">82.5%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        +293,097,279 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 6,596만~10,365만 차감 시: +189,442,764 원 ~ +227,135,315 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 50,975만 ~ 54,744만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 6,596만~10,365만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">241,805,255 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--green-400); font-weight: 700;">
+                        12.4% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 12.4% ~ 14.8%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>105.06 ㎡ (31.78 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>175.1 ㎡ (52.97 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>59,301,099 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 6,596만 ~ 10,365만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 1,884만 ~ 2,826만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 942만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 3,769만 ~ 4,711만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 1,884만 ~ 2,826만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pruned-accordion-toggle-wrapper animate-on-scroll">
+            <button id="pruned-accordion-btn" class="pruned-accordion-btn" data-prune-count="2" onclick="togglePrunedSection()">
+                <span>AI 필터링 탈락 물건 (2건) 확인하기 (투자 주의 &darr;)</span>
+            </button>
+        </div>
+
+        <div id="pruned-accordion-content" class="pruned-accordion-content" style="display: none;">
+            <div class="report-group-header prune-group animate-on-scroll" style="margin-top: 1.5rem;">
+                <div class="report-group-title">
+                    <span class="badge-status badge-pruned">탈락</span>
+                    <h2>AI 필터링 탈락 물건 (2건)</h2>
+                </div>
+                <div class="criteria-info-box prune-criteria-box">
+                    <strong>[AI 탈락 제외 기준]</strong> 현실 예비비 최대치 차감 시 <strong>실마진 10.0% 미만</strong>으로 수익성이 부족하여 <strong>추천에서 공식 제외(탈락)</strong>된 물건입니다.
+                </div>
+            </div>
+            
+        <div id="case-2024391720" data-rank="item-1" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="5ZVfnTpDIuH3UKsxS1KlYaK/z4kAy7pq31Lm3CDwYAUaj95I/Lim8E3Tsf5kN/dqhjIOGWyNtHI7HJ0pW7gZ7gI6t/PGcUeOPfjtNn8NR4X9FE07i963+V6MpxuV0uqf8YZ7Qbuk799QaeBlSGxIrJ4oUXOID2CljS/LZGY9PIP8uVw/94rJeiCvGAoO83uOHz1oYM+L0UPZmsgFm9E9K3Qcywfyux7okTzoPnEG3BCHe50pZrCesmetiH4Qb/gDNU2N5Y14Unx7t/2P08L4ckCzV7+hrXr2j+3i0rZJ67VE11fZW51GuaTfi8g1XO/NygtxTaDf5uJ/cT4H2G8UBHrb3ZnCnjtl3V0FKj6PjrxUKuunRtsxMw9wNv72CNx29eTAwiIsJe3OgKzTPZtLZgcE5pK3i2ZipMEE/UbvYmXrn4uUDxfH4aXi/3h5mildDg28OQ==" style="border-color: rgba(248, 113, 113, 0.25); background: rgba(15, 23, 42, 0.45);">
+            <div class="detail-section-title">
+                <span class="badge-status badge-pruned">탈락</span> <span class="prune-reason-tag">기준 미달: 실마진 9.2% (기준 10% 대비 -0.8%p 부족 &bull; 비추천)</span>&nbsp;&middot;&nbsp;제외 1호.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 강남구 삼성로 *** (아파트)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>아파트</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">3,121,500,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>2,497,200,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">85.0%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--red-400); font-weight: 700;">
+                        +410,789,400 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 10,925만~17,168만 차감 시: +239,106,900 원 ~ +301,536,900 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 86,512만 ~ 92,755만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 10,925만~17,168만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">349,170,990 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--red-400); font-weight: 700;">
+                        9.2% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 9.2% ~ 11.6%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>57.11 ㎡ (17.28 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>95.18 ㎡ (28.79 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>180,686,532 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 10,925만 ~ 17,168만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 3,121만 ~ 4,682만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 1,560만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 6,243만 ~ 7,803만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 3,121만 ~ 4,682만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        <div id="case-2024457620" data-rank="item-2" class="detail-section animate-on-scroll vip-encrypted-item" data-encrypted="oPFZerbrbJwOqwXzAwW5/6cIB0qvO2/sOTcRyGdUy+M/k1rIUQjjlnMBHrY0EblyBnIHQP0YULlLJnI4QMfmM13pO5NPGDJhXSh2vw0F47l+uUy2cf4nrQjlriosKxYHgtnqrU/Slasv/PmhJhZeZrFweulY83y+sfOkxw+mPpqMfEw4bwUChMVSYUzwmQ85iDt9U6LjcS0Kkz/tA2AIwp82+SC8PasovoKt96YY86Tn746VPzZGnEIwc+87uMRAA0lodwTD63SwLkT7SGJGgwApNcx1QbbYoxx2Bj0IDgq1tqtRrNjLoIsWj8CWDZIzn/KwERdOUhwaWvly23YyJrgw8/ibGa+10fJZ0/m3Wm8yc6HQr/gYiHww5oT1K7e2vMSh1hRlcwUWERgNP+1qbEwmGJTiSlqbR6dPHW/n+uapa/39D2ehRaRHVzcBgTaPK+GULyP/UQU=" style="border-color: rgba(248, 113, 113, 0.25); background: rgba(15, 23, 42, 0.45);">
+            <div class="detail-section-title">
+                <span class="badge-status badge-pruned">탈락</span> <span class="prune-reason-tag">기준 미달: 실마진 9.2% (기준 10% 대비 -0.8%p 부족 &bull; 비추천)</span>&nbsp;&middot;&nbsp;제외 2호.&nbsp;<span class="vip-field-case-number vip-locked-placeholder">2024타경*****</span>
+                <span style="margin-left: auto; font-size: 0.78rem; background: rgba(34, 211, 238, 0.12); color: var(--cyan-400); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid rgba(34, 211, 238, 0.3);">VIP 암호화 보호</span>
+            </div>
+            <table class="detail-table">
+                <tr>
+                    <th>소재지</th>
+                    <td><span class="vip-field-address vip-locked-placeholder">서울특별시 강남구 삼성로 *** (아파트)</span></td>
+                </tr>
+                <tr>
+                    <th>물건 종류</th>
+                    <td>아파트</td>
+                </tr>
+                <tr>
+                    <th>감정 평가액</th>
+                    <td style="font-weight: 700;">4,120,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>가상 최저가</th>
+                    <td>3,296,000,000 원</td>
+                </tr>
+                <tr>
+                    <th>추천 입찰가</th>
+                    <td><span class="vip-field-target-price vip-locked-placeholder">***,***,*** 원 (핀코드 잠김)</span></td>
+                </tr>
+                <tr>
+                    <th>낙찰 성공 확률</th>
+                    <td style="font-weight: 600;">85.0%</td>
+                </tr>
+                <tr>
+                    <th>예상 순수익</th>
+                    <td style="color: var(--red-400); font-weight: 700;">
+                        +542,192,000 원 
+                        <div style="font-size: 0.83rem; color: var(--cyan-400); font-weight: 600; margin-top: 0.25rem;">
+                            (현실 예비비 14,420만~22,660만 차감 시: +315,592,000 원 ~ +397,992,000 원)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>필요 실투자금</th>
+                    <td style="font-weight: 700; color: var(--cyan-400);">
+                        약 114,185만 ~ 122,425만 원 
+                        <div style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-top: 0.25rem;">
+                            (대출 75% 잔금 + 취등록세 4% + 현실 예비비 14,420만~22,660만 포함)
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>위험조정 기대수익 (EV)</th>
+                    <td style="font-weight: 600;">460,863,200 원</td>
+                </tr>
+                <tr>
+                    <th>기대 마진율</th>
+                    <td style="color: var(--red-400); font-weight: 700;">
+                        9.2% 
+                        <span style="font-size: 0.83rem; color: var(--text-secondary); font-weight: normal; margin-left: 0.35rem;">
+                            (현실 버퍼 차감 후 실마진: 9.2% ~ 11.6%)
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>대지 지분 면적</th>
+                    <td>73.98 ㎡ (22.38 평)</td>
+                </tr>
+                <tr>
+                    <th>건물 전용면적</th>
+                    <td>123.3 ㎡ (37.3 평)</td>
+                </tr>
+                <tr>
+                    <th>대지 평단가</th>
+                    <td>184,101,570 원/평</td>
+                </tr>
+                <tr>
+                    <th>입찰가 범위</th>
+                    <td><span class="vip-field-bid-range vip-locked-placeholder">***,***,*** 원 ~ ***,***,*** 원</span></td>
+                </tr>
+                <tr>
+                    <th>특이사항</th>
+                    <td><span class="vip-field-notes vip-locked-placeholder">대법원 실시간 2024~2026타경 신규 유찰 매물, 권리분석 안전 지표 충족</span></td>
+                </tr>
+            </table>
+
+            <!-- 현실 예비비 산출 근거 박스 -->
+            <div class="reality-buffer-box">
+                <div class="reality-buffer-head">
+                    <span>현실 반영 안전 예비비 산출 근거 (감정가 대비 3.5% ~ 5.5%: 14,420만 ~ 22,660만원)</span>
+                    <span class="reality-buffer-tag">감정가 5.5% 정률 반영</span>
+                </div>
+                <div class="reality-buffer-grid">
+                    <div class="reality-buffer-item">&bull; <strong>명도 협상비 (이사비)</strong>: 4,120만 ~ 6,180만원 (원만한 합의)</div>
+                    <div class="reality-buffer-item">&bull; <strong>폐기물 처리 &amp; 특수청소</strong>: 2,060만원 (방치 짐 및 찌든때 정리)</div>
+                    <div class="reality-buffer-item">&bull; <strong>필수 인테리어 수리</strong>: 8,240만 ~ 10,300만원 (도배·장판·조명·위생도기)</div>
+                    <div class="reality-buffer-item">&bull; <strong>공실 2~3개월 금융비용</strong>: 4,120만 ~ 6,180만원 (대출이자+관리비)</div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        </div>
+
+        <!-- 탭 2: 실시간 법원 접수 물건 -->
+        <div id="tab-pane-live-court" class="report-tab-pane" style="display: none;">
+            <div class="live-court-guide-card animate-on-scroll">
+                <div class="live-court-guide-title">
+                    <span class="guide-badge">실시간 법원 데이터</span>
+                    <h3>대법원 경매정보 실시간 접수 사건 목록</h3>
+                </div>
+                <p class="live-court-guide-desc">
+                    대법원 법원경매시스템에 실시간 등록된 신규 및 특수(기일변경/지분 등) 사건 목록입니다.<br>
+                    <strong>사건번호 복사</strong> 버튼을 눌러 대법원 경매정보 사이트(courtauction.go.kr)에서 감정평가서, 현황조사서, 매각물건명세서 원본을 즉시 열람하실 수 있습니다.
+                </p>
+            </div>
+            <div class="live-court-grid">
+                
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경106499</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 65-3</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">919,638,770 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-09</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경106499', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경106642</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 66-48</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">753,342,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-08</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경106642', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경109238</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 96-14</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,549,260,830 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경109238', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경109474</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 66-195</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,231,665,580 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경109474', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경109641</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 66-171</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">935,072,400 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-08</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경109641', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경110580</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 66-92</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">796,950,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-15</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경110580', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경110719</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 65-29</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">826,952,490 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경110719', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경111675</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 행운1라길 25</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,568,134,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경111675', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경116427</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 봉천동 95-13</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,111,378,200 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경116427', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경116465</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 종로구 청계천로 67 2층202호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">444,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경116465', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경1997</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 중구 을지로45길 62 1층705호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">217,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경1997', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경209920</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 종로구 효제동 312-1</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,067,568,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-10</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경209920', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경3528</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 중구 청계천로 334 2층나-36호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">282,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-02</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경3528', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경391720</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">아파트</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 강남구 삼성로 212 1동 5층512호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">3,121,500,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-15</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경391720', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경457620</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 강남구 삼성로 629 303동 10층1004호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">4,120,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-08</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경457620', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경102999</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 남부순환로231길 30 1</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">517,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-15</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경102999', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경105561</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 남현7길 51 지1층비01호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">391,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-15</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경105561', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경106694</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 조원로14길 13 4층401호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">214,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-08</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경106694', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2024타경108737</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">서울중앙지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">서울특별시 관악구 신림동 1506-2</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">1,884,627,560 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-02</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2024타경108737', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="live-case-card animate-on-scroll">
+                    <div class="live-case-card-header">
+                        <div class="live-case-no-wrap">
+                            <span class="live-case-no">2023타경2977</span>
+                        </div>
+                        <span class="live-case-badge badge-fresh">실시간 접수</span>
+                    </div>
+                    <div class="live-case-info-list">
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">관할 법원</span>
+                            <span class="live-case-info-val">수원지방법원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">물건 종류</span>
+                            <span class="live-case-info-val">다세대 (빌라)</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">소재지</span>
+                            <span class="live-case-info-val">경기도 용인시 기흥구 중부대로747번길 22-5 104동 4층402호</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">감정평가액</span>
+                            <span class="live-case-info-val">238,000,000 원</span>
+                        </div>
+                        <div class="live-case-info-row">
+                            <span class="live-case-info-label">매각기일</span>
+                            <span class="live-case-info-val">2026-12-09</span>
+                        </div>
+                    </div>
+                    <div class="live-case-actions">
+                        <button type="button" class="btn-copy-case" onclick="copyCaseNumber('2023타경2977', this)">
+                            사건번호 복사
+                        </button>
+                        <a href="https://www.courtauction.go.kr" target="_blank" rel="noopener noreferrer" class="btn-court-direct">
+                            대법원 원본 조회 &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 16px; padding: 2rem; margin: 3rem 0 2rem; text-align: center;">
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--text-primary);">내 상황에 맞는 실투자금과 안전마진 계산</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">취득세 감면, 경락잔금대출(LTV), 수리비 등 필요한 순수 현금을 직접 시뮬레이션해 보세요.</p>
+            <a href="../calculator.html" class="btn btn-primary" style="font-size: 1.05rem; padding: 0.85rem 2rem;">
+                실투자금 1초 무료 계산기 바로가기 &rarr;
+            </a>
+        </div>
+
+        <div class="disclaimer">
+            <p>본 리포트는 AI 자동 분석 결과이며, 투자 자문이 아닙니다.<br>
+            최종 투자 판단은 반드시 전문가 상담 및 현장 답사 후 투자자 본인의 책임 하에 결정하시기 바랍니다.</p>
+            <p style="margin-top: 0.5rem;">
+                &copy; 2026 Private 경매 구독 &middot; <a href="https://gathering-house.kr">gathering-house.kr</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        function switchReportMainTab(tabName, btnEl) {
+            document.querySelectorAll('.report-view-tab-btn').forEach(function(b) { b.classList.remove('active'); });
+            if (btnEl) btnEl.classList.add('active');
+
+            var paneAi = document.getElementById('tab-pane-ai-picks');
+            var paneLive = document.getElementById('tab-pane-live-court');
+
+            if (tabName === 'ai-picks') {
+                if (paneAi) paneAi.style.display = 'block';
+                if (paneLive) paneLive.style.display = 'none';
+            } else {
+                if (paneAi) paneAi.style.display = 'none';
+                if (paneLive) paneLive.style.display = 'block';
+            }
+        }
+
+        function copyCaseNumber(caseNo, btnEl) {
+            if (!navigator.clipboard) {
+                var textarea = document.createElement('textarea');
+                textarea.value = caseNo;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+            } else {
+                navigator.clipboard.writeText(caseNo);
+            }
+            if (btnEl) {
+                var origText = btnEl.innerHTML;
+                btnEl.innerHTML = '<span style="color: var(--green-400); font-weight: 700;">복사 완료</span>';
+                btnEl.classList.add('copied');
+                setTimeout(function() {
+                    btnEl.innerHTML = origText;
+                    btnEl.classList.remove('copied');
+                }, 1800);
+            }
+        }
+    </script>
+    <script src="../assets/js/analytics.js"></script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>
